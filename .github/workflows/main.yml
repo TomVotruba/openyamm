@@ -1,0 +1,36 @@
+name: iOS unsigned IPA
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Tools
+        run: |
+          brew install ninja
+          python -m pip install pyyaml
+
+      - name: Host tools (macOS build)
+        run: packaging/apple/build_macos.sh
+
+      - name: iOS build with game data
+        run: packaging/apple/build_ios.sh --package-assets
+
+      - name: Pack IPA
+        run: |
+          mkdir Payload
+          mv build/ios/game/OpenYAMM.app Payload/
+          zip -qry OpenYAMM.ipa Payload
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: OpenYAMM-ipa
+          path: OpenYAMM.ipa
+          compression-level: 0
